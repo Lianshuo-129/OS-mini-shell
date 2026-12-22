@@ -1,0 +1,12 @@
+# 默认按文本处理并自动识别换行符
+* text=auto
+
+# Windows 批处理必须用 CRLF，否则双击运行时 cmd 会解析出错
+*.bat text eol=crlf
+
+# C 源码与脚本统一 LF，保证 WSL / Linux 下行为一致
+*.c   text eol=lf
+*.h   text eol=lf
+*.sh  text eol=lf
+*.md  text eol=lf
+Makefile text eol=lf
