@@ -1,0 +1,28 @@
+# ---- 编译产物 ----
+msh
+*.o
+*.d
+*.a
+*.so
+
+# ---- 运行/测试产生的临时文件 ----
+a.txt
+b.txt
+out.txt
+err.txt
+p.txt
+ap.txt
+
+# ---- 调试与崩溃产物 ----
+core
+core.*
+vgcore.*
+*.log
+
+# ---- 编辑器 / 系统杂项 ----
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
