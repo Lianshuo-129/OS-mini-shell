@@ -26,3 +26,6 @@ vgcore.*
 *~
 .DS_Store
 Thumbs.db
+
+# ---- 仅保留本地的简历/面试材料 ----
+RESUME.md
