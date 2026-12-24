@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OS-mini-shell · 系统实现可视化报告</title>
+<style>
+  :root{
+    --paper:#f7f6f2; --ink:#1b1b1a; --muted:#6b6b64; --rule:#d9d5c9;
+    --navy:#22384f; --navy-soft:#e9eef2; --wine:#7c2d2d; --wine-soft:#f5ecec;
+    --code:#eeece5; --white:#fffefb;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.8 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .shell{max-width:1280px;margin:0 auto;padding:0 40px;display:grid;grid-template-columns:236px minmax(0,1fr);gap:64px}
+  /* ---------- 侧栏目录 ---------- */
+  aside{position:sticky;top:0;align-self:start;height:100vh;padding:54px 26px 40px 0;border-right:1px solid var(--rule)}
+  .aside-title{font-family:Georgia,"Songti SC","SimSun",serif;font-size:15px;letter-spacing:.14em;color:var(--wine);margin:0 0 4px}
+  .aside-sub{font-size:11.5px;letter-spacing:.18em;color:var(--muted);margin-bottom:26px;text-transform:uppercase}
+  aside ol{list-style:none;margin:0;padding:0;counter-reset:toc}
+  aside li{counter-increment:toc;margin:0 0 2px}
+  aside a{
+    display:flex;gap:10px;text-decoration:none;color:#43433e;font-size:13.5px;
+    padding:6px 0;border-bottom:1px solid transparent;line-height:1.45;
+  }
+  aside a::before{content:counter(toc,decimal-leading-zero);font-family:Georgia,serif;font-size:11px;color:#9a968b;padding-top:3px}
+  aside a:hover{color:var(--navy);border-bottom-color:var(--rule)}
+  aside .foot{margin-top:30px;font-size:11.5px;color:#9a968b;line-height:1.6}
+  /* ---------- 正文 ---------- */
+  main{padding:60px 0 120px;max-width:900px;min-width:0}
+  .eyebrow{font-size:11.5px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+  h1{font-family:Georgia,"Songti SC","SimSun",serif;font-weight:600;font-size:46px;line-height:1.22;margin:16px 0 12px;letter-spacing:-.01em}
+  .subtitle{font-size:18px;color:#3d3d38;margin:0 0 30px;max-width:44em}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 0 34px}
+  .meta div{padding:14px 16px 14px 0}
+  .meta dt{font-size:11px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+  .meta dd{margin:0;font-family:Georgia,"Songti SC",serif;font-size:17px;color:var(--navy)}
+  .abstract{font-size:16px;color:#33332f;border-left:3px solid var(--navy);padding:2px 0 2px 20px;margin:0 0 10px}
+  h2{
+    font-family:Georgia,"Songti SC","SimSun",serif;font-weight:600;font-size:27px;line-height:1.35;
+    margin:64px 0 16px;padding-top:22px;border-top:1px solid var(--rule);
+    display:flex;gap:14px;align-items:baseline;letter-spacing:.01em;
+  }
+  h2 .num{font-size:12px;color:var(--wine);letter-spacing:.14em;font-family:Georgia,serif}
+  h3{font-size:16.5px;margin:32px 0 8px;color:#23231f}
+  h3::before{content:"";display:inline-block;width:6px;height:6px;background:var(--wine);margin-right:9px;vertical-align:2px}
+  p{margin:12px 0}
+  ul,ol.body-list{padding-left:1.3em;margin:10px 0}
+  li{margin:6px 0}
+  strong{font-weight:600;color:#111}
+  em{font-style:normal;color:var(--wine)}
+  /* ---------- 图 ---------- */
+  figure{margin:26px 0;padding:24px 24px 16px;background:var(--white);border:1px solid var(--rule)}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:16px;padding-top:10px;border-top:1px solid #eceae3;line-height:1.6}
+  figcaption b{color:#33332f;font-weight:600}
+  .flow{display:grid;grid-template-columns:1fr 26px 1fr 26px 1fr 26px 1fr;align-items:stretch}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;color:#a9a396;font-size:15px}
+  .node{border:1px solid #c3bdaf;background:#fff;padding:13px 13px 12px}
+  .node .idx{font-family:Georgia,serif;font-size:10.5px;letter-spacing:.12em;color:var(--wine)}
+  .node .tn{font-weight:600;font-size:14px;margin:5px 0 4px}
+  .node .ds{font-size:12px;line-height:1.55;color:var(--muted)}
+  .stack{margin-top:16px;border-top:1px dashed #d5d0c3;padding-top:12px;font-size:12.5px;color:var(--muted);text-align:center}
+  /* ---------- fd 表 ---------- */
+  .fdtable{border-collapse:collapse;width:100%;font-size:13.5px}
+  .fdtable th,.fdtable td{border:1px solid #ded9cc;padding:8px 10px;text-align:left}
+  .fdtable thead th{background:var(--navy-soft);border-bottom:1px solid #bfc9d2;font-weight:600;color:var(--navy);font-size:12.5px;letter-spacing:.04em}
+  .fdtable code{font-size:13px;background:none;padding:0}
+  .mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+  /* ---------- 代码 ---------- */
+  .code{margin:22px 0;border:1px solid var(--rule);background:var(--code)}
+  .code .cap{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid #dcd7c9;font-size:11.5px;letter-spacing:.08em;color:#57574f}
+  .code .cap .path{font-family:Consolas,monospace;color:var(--navy)}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;font:13px/1.72 Consolas,"Cascadia Mono","Courier New",monospace;color:#26261f;tab-size:4}
+  pre .c{color:#7c776b}   /* 注释 */
+  pre .k{color:#7c2d2d}   /* 关键字 */
+  pre .n{color:#22384f;font-weight:600} /* 关键调用 */
+  /* ---------- 表格 ---------- */
+  table.t{width:100%;border-collapse:collapse;font-size:14px;margin:20px 0}
+  table.t thead th{border-top:2px solid var(--navy);border-bottom:1px solid #bdb7a9;padding:9px 10px;text-align:left;font-size:12.5px;letter-spacing:.05em;color:var(--navy);font-weight:600}
+  table.t td{border-bottom:1px solid #e5e1d6;padding:9px 10px;vertical-align:top}
+  table.t tr:last-child td{border-bottom:1px solid #bdb7a9}
+  table.t td:first-child{white-space:nowrap;color:#2b2b26}
+  /* ---------- 注解 ---------- */
+  .annot{margin:10px 0 22px;padding:0;list-style:none;counter-reset:an}
+  .annot li{counter-increment:an;position:relative;padding-left:30px;font-size:14.3px;color:#3a3a34;margin:7px 0}
+  .annot li::before{
+    content:counter(an);position:absolute;left:0;top:2px;width:18px;height:18px;line-height:18px;
+    text-align:center;font-family:Georgia,serif;font-size:11px;color:#fff;background:var(--navy);border-radius:50%;
+  }
+  .note{border-left:3px solid var(--wine);background:var(--wine-soft);padding:13px 18px;font-size:14px;margin:20px 0;color:#43302f}
+  .note b{color:var(--wine)}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:18px 0}
+  .twocol h4{margin:0 0 6px;font-size:14px;letter-spacing:.06em;color:var(--navy)}
+  .twocol ul{margin:0;font-size:14px}
+  .method{border:1px solid var(--rule);background:var(--white);padding:20px 24px;margin:24px 0}
+  .method li{font-size:14.3px}
+  footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--rule);font-size:12px;color:#8d897e;display:flex;justify-content:space-between;gap:16px}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr;gap:0;padding:0 24px}
+    aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--rule);padding:32px 0 20px}
+    aside ol{columns:2;column-gap:24px}
+    main{padding-top:34px}
+    h1{font-size:34px}
+    .meta{grid-template-columns:repeat(2,1fr)}
+    .flow{grid-template-columns:1fr;gap:8px}
+    .flow .arrow{transform:rotate(90deg)}
+    .twocol{grid-template-columns:1fr}
+  }
+  @media print{
+    body{background:#fff}
+    aside{display:none}
+    .shell{display:block;padding:0}
+    h2{page-break-after:avoid}
+    figure,.code,table.t{page-break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside>
+  <p class="aside-title">OS-mini-shell</p>
+  <div class="aside-sub">Implementation Report</div>
+  <ol>
+    <li><a href="#s1">设计目标与工程约束</a></li>
+    <li><a href="#s2">总体架构</a></li>
+    <li><a href="#s3">数据结构</a></li>
+    <li><a href="#s4">一条命令的生命周期</a></li>
+    <li><a href="#s5">管道、重定向与作业控制</a></li>
+    <li><a href="#s6">信号与终端</a></li>
+    <li><a href="#s7">工程细节与陷阱</a></li>
+    <li><a href="#s8">验证与结果</a></li>
+    <li><a href="#s9">边界与演进方向</a></li>
+    <li><a href="#s10">复现步骤与方法小结</a></li>
+  </ol>
+  <p class="foot">操作系统课程设计<br>POSIX / C11<br>2026</p>
+</aside>
+
+<main>
+
+<header>
+  <div class="eyebrow">Operating Systems · Course Project</div>
+  <h1>OS-mini-shell</h1>
+  <p class="subtitle">用 POSIX 系统调用从零实现一个可交互的命令行解释器：把用户输入的一行文本，转换为内核中的进程、文件描述符与作业。</p>
+  <dl class="meta">
+    <div><dt>实现语言</dt><dd>C11 / POSIX</dd></div>
+    <div><dt>源码模块</dt><dd>6 个</dd></div>
+    <div><dt>内建命令</dt><dd>12 条</dd></div>
+    <div><dt>自动化用例</dt><dd>24 项</dd></div>
+  </dl>
+  <p class="abstract">本项目的重点不是“模仿 bash 的界面”，而是完整走通一条系统调用链：<span class="mono">read → fork → pipe → dup2 → execvp → waitpid</span>，并在其上叠加进程组、终端控制、信号处理与行编辑。全部分层只依赖 POSIX 接口，不引入 readline 等第三方库，因此每一处行为都能在源码中找到对应的系统调用。</p>
+</header>
+
+<!-- ============ 01 ============ -->
+<section id="s1">
+<h2><span class="num">01</span>设计目标与工程约束</h2>
+<p>一个 shell 的复杂度并不来自语法，而来自它同时扮演三个角色：<strong>命令解释器</strong>（解析文本）、<strong>进程管理器</strong>（创建与回收进程）和<strong>终端拥有者</strong>（决定谁接收键盘与 Ctrl-C）。三件事互相牵制，因此先确定边界，再逐层实现。</p>
+
+<table class="t">
+  <thead><tr><th style="width:23%">约束</th><th>具体含义</th><th style="width:34%">带来的设计选择</th></tr></thead>
+  <tbody>
+    <tr><td>零第三方依赖</td><td>不使用 readline / ncurses，仅链接 libc 与 POSIX</td><td>行编辑、历史、Tab 补全全部手写，直接操作 termios</td></tr>
+    <tr><td>可被脚本验收</td><td>stdin 不是终端时也能工作，输出可逐行比对</td><td>行编辑与作业控制以 <span class="mono">isatty()</span> 为开关，非交互模式退化为纯管道处理</td></tr>
+    <tr><td>只做 POSIX</td><td>不依赖 Linux 专有接口，macOS / WSL 可编译</td><td>用 <span class="mono">sigaction</span>、<span class="mono">tcsetpgrp</span>、<span class="mono">setpgid</span> 等标准接口</td></tr>
+    <tr><td>规模有界</td><td>单行 1024 B、32 级管道、64 个作业、128 个参数</td><td>数据结构使用定长数组，避免解析阶段的动态分配与失败回滚</td></tr>
+  </tbody>
+</table>
+
+<p>明确<strong>非目标</strong>同样是设计的一部分：<span class="mono">;</span>、<span class="mono">&amp;&amp;</span>、<span class="mono">||</span>、通配符 glob、命令替换、子 shell 与函数均未实现，遇到时给出明确报错而不是静默错误执行。这种“宁可拒绝，不可猜错”的策略，使系统行为始终可解释。</p>
+</section>
+
+<!-- ============ 02 ============ -->
+<section id="s2">
+<h2><span class="num">02</span>总体架构</h2>
+<p>整条处理链是单向的：每一层只接收上一层产出的数据，不反向调用。这样，行编辑不需要知道管道，解析器不需要知道 fork，执行器也不需要知道终端原始模式。</p>
+
+<figure>
+  <div class="flow">
+    <div class="node"><div class="idx">LAYER 01</div><div class="tn">lineedit.c</div><div class="ds">termios 原始模式；逐键回显、历史、Tab 补全</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">LAYER 02</div><div class="tn">parser.c</div><div class="ds">词法（引号/转义/变量）＋语法（管道/重定向/&amp;）</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">LAYER 03</div><div class="tn">exec.c</div><div class="ds">pipe → fork → dup2 → execvp；前台等待</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">LAYER 04</div><div class="tn">job.c</div><div class="ds">作业表、进程组、僵尸回收、前后台切换</div></div>
+  </div>
+  <div class="stack">支撑层：builtins.c（内建命令，直接修改 shell 自身状态）　·　main.c（REPL 循环、全局状态、信号安装）</div>
+  <figcaption><b>图 1　分层架构。</b>每一层输出一种明确的数据形态：字符串 → <span class="mono">pipeline_t</span> → 进程与 fd → 作业表条目。层次之间没有回调，也没有全局解析状态。</figcaption>
+</figure>
+
+<table class="t">
+  <thead><tr><th style="width:26%">文件</th><th>职责</th><th style="width:30%">关键接口</th></tr></thead>
+  <tbody>
+    <tr><td>main.c</td><td>REPL 循环、全局状态、信号安装</td><td>main / setup_signals</td></tr>
+    <tr><td>lineedit.c</td><td>原始模式行编辑、历史、路径补全</td><td>read_line_edit / history_add</td></tr>
+    <tr><td>parser.c</td><td>一行文本 → <span class="mono">pipeline_t</span></td><td>parse_line</td></tr>
+    <tr><td>exec.c</td><td>建管道、fork、重定向、exec、前台等待</td><td>execute_pipeline</td></tr>
+    <tr><td>job.c</td><td>作业表维护与子进程回收</td><td>job_add / job_update</td></tr>
+    <tr><td>builtins.c</td><td>cd / export / jobs / fg / bg 等</td><td>is_builtin / run_builtin</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============ 03 ============ -->
+<section id="s3">
+<h2><span class="num">03</span>数据结构：两层表示</h2>
+<p>一条命令行可能同时包含管道、重定向和后台标记，例如 <span class="mono">ls -l | grep msh &gt; out.txt 2&gt;&amp;1 &amp;</span>。用“一个命令一个结构”无法表达，因此采用<strong>两层结构</strong>：外层表示整条命令行，内层表示管道中的一段。</p>
+
+<div class="code">
+  <div class="cap"><span>include/shell.h · 核心数据结构</span><span class="path">shell.h</span></div>
+<pre><span class="c">/* 一条简单命令：ls -l /tmp &gt; out.txt 2&gt;&amp;1 */</span>
+typedef struct {
+    char *argv[MSH_MAX_ARGS + 1];
+    int   argc;
+    char *infile;      <span class="c">/* &lt; file            */</span>
+    char *outfile;     <span class="c">/* &gt; file 或 &gt;&gt; file */</span>
+    int   out_append;  <span class="c">/* 1 表示 &gt;&gt;         */</span>
+    char *errfile;     <span class="c">/* 2&gt; file           */</span>
+    int   err_to_out;  <span class="c">/* 1 表示 2&gt;&amp;1       */</span>
+} command_t;
+
+<span class="c">/* 一条完整命令行：cat a.txt | grep err &gt; log 2&gt;&amp;1 &amp; */</span>
+typedef struct {
+    command_t cmds[MSH_MAX_CMDS];   <span class="c">/* 管道中的各段 */</span>
+    int       ncmds;                <span class="c">/* 0 表示空行   */</span>
+    int       background;
+    char      text[MSH_LINE_MAX];   <span class="c">/* jobs 显示用  */</span>
+} pipeline_t;</pre>
+</div>
+
+<ol class="annot">
+  <li><span class="mono">argv</span> 以 NULL 结尾，因此解析结果可以<strong>原样</strong>交给 <span class="mono">execvp</span>，不需要在执行阶段再做一次转换。</li>
+  <li>定长数组让解析过程不需要 <span class="mono">malloc</span> 回滚：出错时整条命令直接丢弃即可，不会泄漏。</li>
+  <li><span class="mono">text</span> 保留原始输入，使 <span class="mono">jobs</span> 能打印用户当初敲的那一行，而不是重组后的 argv。</li>
+</ol>
+</section>
+
+<!-- ============ 04 ============ -->
+<section id="s4">
+<h2><span class="num">04</span>一条命令的生命周期</h2>
+
+<h3>4.1　读入：REPL 主循环</h3>
+<p>主循环保持极薄：回收子进程、读一行、解析、执行。所有阻塞点都集中在“读一行”，因此信号与作业回收只需在循环顶部处理一次。</p>
+
+<div class="code">
+  <div class="cap"><span>src/main.c · REPL 主循环</span><span class="path">main.c:89</span></div>
+<pre><span class="k">for</span> (;;) {
+    pipeline_t pl;  <span class="k">char</span> err[256];  <span class="k">char</span> *line;
+
+    <span class="n">job_update</span>();                       <span class="c">/* ① 回收已结束的后台作业（防僵尸） */</span>
+    line = <span class="n">read_line_edit</span>(g_interactive ? <span class="n">make_prompt</span>() : NULL);
+    <span class="k">if</span> (!line) <span class="k">break</span>;                   <span class="c">/* ② Ctrl-D / EOF */</span>
+
+    <span class="k">if</span> (*line) {
+        <span class="n">history_add</span>(line);
+        <span class="k">if</span> (<span class="n">parse_line</span>(line, &amp;pl, err, <span class="k">sizeof</span> err) == 0) {
+            <span class="k">if</span> (pl.ncmds &gt; 0) {
+                snprintf(pl.text, <span class="k">sizeof</span> pl.text, <span class="s">"%s"</span>, line);
+                g_last_status = <span class="n">execute_pipeline</span>(&amp;pl);
+                <span class="n">free_pipeline</span>(&amp;pl);
+            }
+        } <span class="k">else</span> {
+            fprintf(stderr, <span class="s">"msh: %s\n"</span>, err);   <span class="c">/* ③ 语法错误 → $? = 2 */</span>
+            g_last_status = 2;
+        }
+    }
+    free(line);
+    <span class="k">if</span> (g_should_exit) <span class="k">break</span>;
+}</pre>
+</div>
+
+<ol class="annot">
+  <li>回收放在循环顶部而非信号处理函数里：信号处理函数只置位标志，真正的 <span class="mono">waitpid</span> 在主循环执行，避免调用非异步信号安全函数。</li>
+  <li>非交互模式下不打印提示符、不做行编辑，于是 <span class="mono">echo "ls | wc -l" | ./msh</span> 可以稳定用于自动化测试。</li>
+  <li>解析失败返回 2（与 bash 的用法错误码一致），并保证 <span class="mono">$?</span> 能取到该值。</li>
+</ol>
+
+<h3>4.2　解析：先词法，再语法</h3>
+<p>词法阶段把 <span class="mono">cat a.txt|grep x&gt;o&amp;</span> 切成 token 序列，同时完成三件事：识别单引号（完全字面）、双引号（允许 <span class="mono">$</span> 展开与 <span class="mono">\" \\ \$</span> 转义）、展开 <span class="mono">$VAR</span>、<span class="mono">${VAR}</span>、<span class="mono">$?</span>、<span class="mono">$$</span>，未定义变量展开为空串。语法阶段再把 token 装进 <span class="mono">pipeline_t</span>：遇到 <span class="mono">|</span> 就 <span class="mono">ncmds++</span>，遇到重定向就写入当前 <span class="mono">command_t</span> 的对应字段，遇到行尾 <span class="mono">&amp;</span> 就置 <span class="mono">background</span>。</p>
+<p>把两件事分开的好处是：引号与变量的规则只在词法层出现一次，语法层看到的已经是干净的 token，不必再关心转义。</p>
+
+<h3>4.3　执行：pipe → fork → dup2 → execvp</h3>
+<p>执行器为管道中的每一段建一个进程，相邻两段共享一个 <span class="mono">pipe()</span> 产生的 fd 对。下面只保留最关键的十行。</p>
+
+<div class="code">
+  <div class="cap"><span>src/exec.c · 子进程与父进程的分工</span><span class="path">exec.c:147</span></div>
+<pre>pid = <span class="n">fork</span>();
+<span class="k">if</span> (pid == 0) {                        <span class="c">/* ---------- 子进程 ---------- */</span>
+    <span class="n">setpgid</span>(0, pgid);                    <span class="c">/* ① 加入同一条命令行的进程组 */</span>
+    <span class="n">signal</span>(SIGINT, SIG_DFL);             <span class="c">/* ② 恢复默认，才能被 Ctrl-C 杀掉 */</span>
+    <span class="k">if</span> (in_fd != -1) { <span class="n">dup2</span>(in_fd, 0); <span class="n">close</span>(in_fd); }
+    <span class="k">if</span> (pipefd[1] != -1) { <span class="n">dup2</span>(pipefd[1], 1); <span class="n">close</span>(pipefd[1]); }
+    <span class="k">if</span> (pipefd[0] != -1) <span class="n">close</span>(pipefd[0]);
+    <span class="n">child_redirect</span>(cmd);                <span class="c">/* ③ 覆盖 0/1/2 的文件重定向 */</span>
+    <span class="n">execvp</span>(cmd-&gt;argv[0], cmd-&gt;argv);
+    <span class="n">_exit</span>(errno == ENOENT ? 127 : 126); <span class="c">/* ④ exec 失败才到这里 */</span>
+}
+<span class="c">/* ---------- 父进程 ---------- */</span>
+<span class="k">if</span> (pgid == 0) pgid = pid;
+<span class="n">setpgid</span>(pid, pgid);                    <span class="c">/* ⑤ 父子都设一次，避免竞态 */</span>
+<span class="k">if</span> (in_fd != -1) <span class="n">close</span>(in_fd);
+<span class="k">if</span> (pipefd[1] != -1) <span class="n">close</span>(pipefd[1]); <span class="c">/* ⑥ 不关写端，下游永远等不到 EOF */</span>
+in_fd = pipefd[0];</pre>
+</div>
+
+<ol class="annot">
+  <li>同一条命令行中的进程必须属于同一进程组，终端才能把 Ctrl-C 一次性发给整条流水线，而不是只杀到一个进程。</li>
+  <li>shell 自身把 SIGINT 设为 <span class="mono">SIG_IGN</span>，子进程通过 <span class="mono">fork</span> 继承了这个设置，必须在 <span class="mono">exec</span> 前显式恢复 <span class="mono">SIG_DFL</span>。</li>
+  <li>管道 fd 先 <span class="mono">dup2</span> 到 0/1，再处理文件重定向，因此 <span class="mono">&gt; out.txt</span> 会正确覆盖管道写端，符合 shell 语义。</li>
+  <li>使用 <span class="mono">_exit</span> 而非 <span class="mono">exit</span>：后者会刷新 stdio 缓冲，把父进程缓冲区中的内容重复输出到文件。</li>
+  <li><span class="mono">setpgid</span> 在父子两侧各调用一次，因为无法预知谁先获得 CPU，单边调用存在竞态窗口。</li>
+  <li>这是管道实现中最容易漏掉的一行：读端只有在所有写端关闭后才返回 0。父进程保留写端会让下游永久阻塞。</li>
+</ol>
+
+<h3>4.4　等待：前台作业与终端归属</h3>
+<p>前台命令同样登记到作业表：等待、Ctrl-Z 暂停、恢复都复用同一套逻辑。执行器先把终端交给该作业的进程组（<span class="mono">tcsetpgrp</span>），再阻塞等待；作业结束后把终端抢回 shell。这样键盘输入与 Ctrl-C 才会落到正确的进程组。</p>
+</section>
+
+<!-- ============ 05 ============ -->
+<section id="s5">
+<h2><span class="num">05</span>管道、重定向与内建命令</h2>
+
+<h3>5.1　管道：一次 fork 一层，fd 逐层传递</h3>
+<p>执行 <span class="mono">ls -l | grep msh &gt; out.txt 2&gt;&amp;1</span> 后，各进程看到的 fd 如下。这张表比任何描述都更直接地说明了“重定向就是改 fd 表”：</p>
+
+<figure>
+  <table class="fdtable">
+    <thead><tr><th style="width:26%">进程</th><th>fd 0（标准输入）</th><th>fd 1（标准输出）</th><th>fd 2（标准错误）</th></tr></thead>
+    <tbody>
+      <tr><td>msh（父）</td><td>终端</td><td>终端</td><td>终端</td></tr>
+      <tr><td>ls -l（子 1）</td><td>终端</td><td><span class="mono">pipe[1]</span> 写端</td><td>终端</td></tr>
+      <tr><td>grep msh（子 2）</td><td><span class="mono">pipe[0]</span> 读端</td><td><span class="mono">out.txt</span>（截断）</td><td><span class="mono">out.txt</span>（由 2&gt;&amp;1 复制）</td></tr>
+    </tbody>
+  </table>
+  <figcaption><b>图 2　重定向后的 fd 视图。</b>父进程只保留“下一段的读端”，并在下一轮 fork 后关闭；子 2 的 fd 2 通过 <span class="mono">dup2(1, 2)</span> 与 fd 1 指向同一打开文件表项，因此 stderr 也写入 out.txt。</figcaption>
+</figure>
+
+<h3>5.2　内建命令不能 fork</h3>
+<p><span class="mono">cd</span>、<span class="mono">export</span>、<span class="mono">exit</span> 修改的是 shell 自身状态，交给子进程执行等于白做。因此单条内建命令由 shell 直接执行；但 <span class="mono">echo hi &gt; a.txt</span> 仍需要重定向，于是采用“备份 fd → dup2 → 执行 → 恢复”的写法：</p>
+
+<div class="code">
+  <div class="cap"><span>src/exec.c · 内建命令的重定向</span><span class="path">exec.c:20</span></div>
+<pre>saved_out = <span class="n">dup</span>(STDOUT_FILENO);      <span class="c">/* ① 先把原 stdout 存起来 */</span>
+<span class="n">dup2</span>(fd, STDOUT_FILENO);              <span class="c">/* ② 把文件顶到 1 号位   */</span>
+<span class="n">close</span>(fd);
+rc = <span class="n">run_builtin</span>(cmd);
+<span class="n">fflush</span>(stdout);                       <span class="c">/* ③ 恢复前必须刷新缓冲 */</span>
+<span class="n">dup2</span>(saved_out, STDOUT_FILENO);       <span class="c">/* ④ 恢复 shell 的 stdout */</span>
+<span class="n">close</span>(saved_out);</pre>
+</div>
+
+<ol class="annot">
+  <li>备份必须用 <span class="mono">dup</span> 而不是记下路径：恢复时要复原的是“同一个打开文件”，不是同名的文件。</li>
+  <li>若在 <span class="mono">dup2</span> 前不 <span class="mono">fflush(stdout)</span>，缓冲区中的提示符可能被写进重定向文件，这是内建命令特有的顺序问题。</li>
+</ol>
+
+<h3>5.3　作业控制：进程组是调度单位</h3>
+<p>终端在同一时刻只把键盘与信号交给一个<strong>前台进程组</strong>。因此作业不是“一个 pid”，而是“一个进程组 + 一组 pid + 状态 + 原始命令行”。<span class="mono">jobs</span> 打印作业表，<span class="mono">fg</span> / <span class="mono">bg</span> 通过 <span class="mono">SIGCONT</span> 唤醒整组，并把终端控制权交还或收回。</p>
+<p>作业号采用<strong>最小空闲正整数</strong>而不是单调递增计数器。因为前台命令也会登记作业，若用计数器发号，两次前台命令之后第一条后台作业就会显示成 <span class="mono">[3]</span>；复用后，作业一结束号码立刻归还，输出才与 bash 一致。</p>
+</section>
+
+<!-- ============ 06 ============ -->
+<section id="s6">
+<h2><span class="num">06</span>信号、终端与行编辑</h2>
+
+<h3>6.1　shell 必须对 Ctrl-C 免疫</h3>
+<p>shell 把 <span class="mono">SIGINT / SIGQUIT / SIGTSTP / SIGTTIN / SIGTTOU / SIGPIPE</span> 全部设为忽略，只有 <span class="mono">SIGCHLD</span> 安装处理函数。处理函数只做一件事——置 <span class="mono">volatile sig_atomic_t</span> 标志：</p>
+
+<div class="code">
+  <div class="cap"><span>src/main.c · 异步回收</span><span class="path">main.c:27</span></div>
+<pre><span class="k">static void</span> <span class="n">on_sigchld</span>(<span class="k">int</span> sig) { (<span class="k">void</span>)sig; g_child_changed = 1; }
+
+sa.sa_handler = on_sigchld;
+sa.sa_flags   = SA_RESTART | SA_NOCLDSTOP;  <span class="c">/* 只关心退出，不关心暂停 */</span>
+<span class="n">sigaction</span>(SIGCHLD, &amp;sa, NULL);</pre>
+</div>
+
+<p>真正的 <span class="mono">waitpid(-1, WNOHANG)</span> 在主循环调用。这样既不会漏收子进程（避免僵尸），也不会在信号上下文中调用 <span class="mono">printf</span>、<span class="mono">malloc</span> 这类非异步信号安全函数。</p>
+
+<h3>6.2　原始模式：自己接管每一个按键</h3>
+<p>终端默认处于规范模式，输入要等回车才交给程序，方向键会被内核行规程吞掉。要实现行编辑，必须关闭 <span class="mono">ICANON / ECHO / ISIG</span>，改为按字节交付，并自行解析 <span class="mono">ESC [ A/B/C/D</span> 等转义序列。</p>
+
+<div class="code">
+  <div class="cap"><span>src/lineedit.c · 进入原始模式</span><span class="path">lineedit.c:47</span></div>
+<pre><span class="n">tcgetattr</span>(STDIN_FILENO, &amp;g_saved);      <span class="c">/* 保存原属性，退出时恢复 */</span>
+t = g_saved;
+t.c_lflag &amp;= ~(ECHO | ICANON | IEXTEN | ISIG);
+t.c_iflag &amp;= ~(IXON | ICRNL | BRKINT | INPCK | ISTRIP);
+t.c_cc[VMIN] = 1;  t.c_cc[VTIME] = 0;    <span class="c">/* 至少 1 字节才返回 */</span>
+<span class="n">tcsetattr</span>(STDIN_FILENO, TCSADRAIN, &amp;t);</pre>
+</div>
+
+<p>在此基础上实现了左右移动、Home/End、Delete、上下翻阅历史、Tab 路径补全，以及 <span class="mono">Ctrl-A/E/U/K/W/L/C/D</span>。启动子进程或退出前必须恢复终端属性，否则终端会停留在“看不到输入”的状态——这是行编辑最典型的故障。</p>
+</section>
+
+<!-- ============ 07 ============ -->
+<section id="s7">
+<h2><span class="num">07</span>工程细节与陷阱</h2>
+<p>下面的问题都不是“写错语法”，而是只有在真实终端与并发时序下才会暴露的缺陷。它们构成了本项目的主要工作量。</p>
+
+<table class="t">
+  <thead><tr><th style="width:32%">现象</th><th>根因</th><th style="width:36%">处理方式</th></tr></thead>
+  <tbody>
+    <tr><td>下游命令永久阻塞</td><td>父进程保留了管道写端，读端等不到 EOF</td><td>每轮 fork 后父进程立即关闭写端，只保留下一段读端</td></tr>
+    <tr><td>输出被重复写入</td><td>子进程调用 <span class="mono">exit</span>，刷新了继承来的 stdio 缓冲</td><td>子进程统一使用 <span class="mono">_exit</span></td></tr>
+    <tr><td>Ctrl-C 杀不掉子进程</td><td>子进程继承了 shell 的 <span class="mono">SIG_IGN</span></td><td>exec 前把相关信号恢复为 <span class="mono">SIG_DFL</span></td></tr>
+    <tr><td>作业号从 [3] 开始</td><td>前台命令也占用单调递增的编号</td><td>改为分配最小空闲正整数，结束后归还</td></tr>
+    <tr><td>Ctrl-Z 后 shell 被挂起</td><td>终端把 SIGTSTP 发给了 shell 所在组</td><td>shell 忽略 SIGTSTP，并用 <span class="mono">tcsetpgrp</span> 明确前台组</td></tr>
+    <tr><td>偶尔出现僵尸进程</td><td>子进程先于父进程 wait 退出</td><td>SIGCHLD 标志 + 主循环 <span class="mono">waitpid(WNOHANG)</span> 双保险</td></tr>
+    <tr><td>重定向后提示符进了文件</td><td>内建命令执行前未刷新 stdout</td><td>执行前 <span class="mono">fflush</span>，执行后再恢复 fd</td></tr>
+    <tr><td>退出后终端无回显</td><td>未恢复 termios 属性</td><td><span class="mono">term_cooked()</span> 在所有退出路径调用</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- ============ 08 ============ -->
+<section id="s8">
+<h2><span class="num">08</span>验证与结果</h2>
+<p>验收分为两部分：可由脚本自动比对的功能测试，以及必须依赖真实终端的交互行为。</p>
+
+<h3>8.1　自动化测试</h3>
+<p><span class="mono">tests/run_tests.sh</span> 把命令通过管道喂给 <span class="mono">msh</span>（非交互模式），逐项比对输出，共 24 项，覆盖以下维度：</p>
+
+<table class="t">
+  <thead><tr><th style="width:26%">维度</th><th>覆盖内容</th></tr></thead>
+  <tbody>
+    <tr><td>词法与引用</td><td>单/双引号、反斜杠转义、<span class="mono">$VAR</span> / <span class="mono">$?</span> / <span class="mono">$$</span> 展开</td></tr>
+    <tr><td>管道</td><td>两级与多级管道、管道与重定向混合</td></tr>
+    <tr><td>重定向</td><td><span class="mono">&gt;</span>、<span class="mono">&gt;&gt;</span>、<span class="mono">&lt;</span>、<span class="mono">2&gt;</span>、<span class="mono">2&gt;&amp;1</span></td></tr>
+    <tr><td>内建命令</td><td>cd / pwd / echo / export / unset / env / history</td></tr>
+    <tr><td>后台作业</td><td>行尾 &amp;、jobs 输出、作业号复用</td></tr>
+    <tr><td>错误处理</td><td>命令不存在（127）、语法错误（2）、空行</td></tr>
+  </tbody>
+</table>
+
+<h3>8.2　必须手工验证的交互行为</h3>
+<ul>
+  <li>运行 <span class="mono">sleep 100</span> 后按 <span class="mono">Ctrl-C</span>：子进程被终止，shell 存活并给出新提示符。</li>
+  <li>按 <span class="mono">Ctrl-Z</span> 后执行 <span class="mono">jobs</span>：作业状态显示为 <span class="mono">Stopped</span>；<span class="mono">fg</span> 可恢复并重新获得终端。</li>
+  <li>方向键、Home/End、Delete、Tab 路径补全、历史上下翻阅均可用。</li>
+</ul>
+
+<div class="note"><b>关于可复现性。</b>测试只依赖 POSIX shell 与 gcc，不依赖任何交互终端；交互行为单独列出，避免把“无法脚本化”误判为“未实现”。</div>
+</section>
+
+<!-- ============ 09 ============ -->
+<section id="s9">
+<h2><span class="num">09</span>边界与演进方向</h2>
+<div class="twocol">
+  <div>
+    <h4>当前明确不支持</h4>
+    <ul>
+      <li><span class="mono">;</span>、<span class="mono">&amp;&amp;</span>、<span class="mono">||</span> 命令列表</li>
+      <li>通配符 glob 展开</li>
+      <li><span class="mono">~</span> 家目录展开</li>
+      <li>命令替换 <span class="mono">$(...)</span>、Here Doc</li>
+      <li>子 shell、函数、alias</li>
+      <li>命令名与参数的 Tab 补全</li>
+    </ul>
+  </div>
+  <div>
+    <h4>优先级最高的演进</h4>
+    <ul>
+      <li>命令列表与短路求值（<span class="mono">&amp;&amp;</span> / <span class="mono">||</span>）</li>
+      <li>glob 展开（独立模块，不改动执行器）</li>
+      <li>命令名补全与 <span class="mono">type</span> 内建</li>
+      <li>作业控制收尾：<span class="mono">disown</span>、<span class="mono">SIGHUP</span> 转发、<span class="mono">wait</span></li>
+    </ul>
+  </div>
+</div>
+<p>这些边界是有意保留的：多命令列表需要引入“命令列表”语法层，glob 需要独立的展开阶段，二者都会改变现有分层。先保证已实现部分语义正确，再逐步扩展，比一次性堆功能更容易验证。</p>
+</section>
+
+<!-- ============ 10 ============ -->
+<section id="s10">
+<h2><span class="num">10</span>复现步骤与方法小结</h2>
+
+<div class="code">
+  <div class="cap"><span>构建与运行</span><span class="path">Linux / macOS / WSL</span></div>
+<pre>make                      <span class="c"># 生成可执行文件 msh</span>
+./msh                     <span class="c"># 交互使用</span>
+bash tests/run_tests.sh   <span class="c"># 24 项自动化测试</span>
+make clean                <span class="c"># 清理</span></pre>
+</div>
+<p>Windows 下可直接双击 <span class="mono">编译并测试.bat</span>（编译 + 测试一步完成）或 <span class="mono">启动MiniShell.bat</span>（编译并进入交互），<span class="mono">2-查看状态.bat</span> 用于确认 WSL 环境正常。</p>
+
+<div class="method">
+  <h4 style="margin:0 0 8px;font-size:14px;letter-spacing:.06em;color:var(--navy)">方法小结</h4>
+  <ul>
+    <li><strong>以数据形态划分层次。</strong>字符串、<span class="mono">pipeline_t</span>、进程与 fd、作业表条目，四层之间只传递数据，不互相回调。</li>
+    <li><strong>把“不可见的状态”显式化。</strong>fd 表、进程组、作业号都是内核或终端的状态，必须主动维护并在文档中列成表，否则调试只能靠猜。</li>
+    <li><strong>先定义不做什么。</strong>明确列出未实现特性并给出替代方式，使系统边界可解释，也让测试用例有确定预期。</li>
+  </ul>
+</div>
+
+<footer>
+  <span>OS-mini-shell · 系统实现可视化报告</span>
+  <span>源码路径：C:\Users\31367\Desktop\OS-mini-shell</span>
+</footer>
+</section>
+
+</main>
+</div>
+</body>
+</html>
