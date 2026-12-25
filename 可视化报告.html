@@ -118,15 +118,132 @@
     h2{page-break-after:avoid}
     figure,.code,table.t{page-break-inside:avoid}
   }
+
+
+  /* ======================================================================
+     交互增强层（所有页面共用）：阅读进度 · 目录联动 · 可交互实验面板
+     ====================================================================== */
+  :root{--green:#2f5d46;--green-soft:#e6ede9;--amber:#8a6420;--amber-soft:#f3efe2}
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--wine);z-index:200;pointer-events:none}
+  .skip{position:absolute;left:-9999px;top:8px;z-index:300;background:var(--navy);color:#fff;padding:8px 14px;text-decoration:none;font-size:14px}
+  .skip:focus{left:12px}
+  :focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+  aside a.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+  aside a.active::before{color:var(--wine)}
+  .toc-toggle{display:none;font:inherit;font-size:12.5px;color:var(--navy);background:transparent;border:1px solid var(--rule);padding:4px 12px;cursor:pointer;margin-bottom:8px}
+  .toc-toggle:hover{background:var(--navy-soft);border-color:var(--navy)}
+  .actions{position:fixed;right:14px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:150}
+  .actions button{width:40px;height:40px;border-radius:50%;border:1px solid #c3bdaf;background:var(--white);color:var(--navy);font:600 10.5px/1 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 2px 10px rgba(40,35,20,.12);opacity:.9}
+  .actions button:hover{background:var(--navy-soft);opacity:1;border-color:var(--navy)}
+  .code .cap{align-items:center;flex-wrap:wrap}
+  .code .cap .path{overflow-wrap:anywhere}
+  .copybtn{font:inherit;font-size:11px;color:var(--navy);background:#fff;border:1px solid #cfc9bb;padding:1px 8px;cursor:pointer;white-space:nowrap;margin-left:auto;flex-shrink:0}
+  .copybtn:hover{border-color:var(--navy);background:var(--navy-soft)}
+  .copybtn.done{color:var(--green);border-color:var(--green)}
+
+  /* ---------- 交互实验面板 ---------- */
+  .lab{background:var(--white);border:1px solid var(--rule);margin:26px 0;padding:20px 24px 18px}
+  figure.lab{padding:20px 24px 16px}
+  .lab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px}
+  .lab-title{font-size:12.5px;letter-spacing:.12em;color:var(--wine);font-weight:600;text-transform:uppercase}
+  .lab-sub{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+  .btn{font:inherit;font-size:12.5px;line-height:1.4;padding:4px 11px;border:1px solid #c3bdaf;background:#fff;color:var(--navy);cursor:pointer;border-radius:2px}
+  .btn:hover{border-color:var(--navy);background:var(--navy-soft)}
+  .btn.on,.btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn:disabled{opacity:.38;cursor:default}
+  .btn.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+  .ctl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a4a43}
+  select.ctl-in,input.ctl-in{font:inherit;font-size:12.5px;color:var(--navy);background:#fff;border:1px solid #c3bdaf;padding:3px 6px;border-radius:2px}
+  input.ctl-in{font-family:Consolas,monospace}
+  input[type=range]{accent-color:var(--wine);vertical-align:middle}
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:14px 0 4px}
+  .stat{border:1px solid #e2ddd1;background:#fbfaf6;padding:8px 11px;min-width:0}
+  .stat .k{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--muted);line-height:1.5}
+  .stat .v{display:block;font-family:Georgia,"Songti SC",serif;font-size:19px;line-height:1.35;color:var(--navy);font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:11px;color:var(--muted);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:400}
+  .hint{font-size:12.2px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+  .hint code,.lab code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.93em;background:var(--code);padding:1px 4px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .legend-inline{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:8px}
+  .legend-inline i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px;border:1px solid transparent}
+  .sw-hit{background:var(--green)} .sw-miss{background:var(--wine)}
+
+  @media (max-width:980px){
+    .toc-toggle{display:inline-block}
+    aside ol{display:none}
+    aside ol.open{display:block}
+    .lab,figure.lab{padding:16px}
+  }
+  @media (max-width:700px){
+    main table.t{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    figure{overflow-x:auto}
+    .actions{right:8px;bottom:10px}
+  }
+  @media print{
+    #progress,.actions,.toc-toggle,.copybtn,.lab .controls{display:none !important}
+    .lab{page-break-inside:avoid}
+    aside ol{display:block !important}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{animation:none !important;transition:none !important}
+  }
+
+  /* ================= OS-mini-shell · 命令解剖台 / fd 表 / 用例清单 ================= */
+  .tokenlane{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 16px;min-height:30px}
+  .tok{font:12.5px/1.5 Consolas,"Cascadia Mono",monospace;padding:3px 8px;border:1px solid #d7d1c3;background:#fbfaf6;border-radius:2px;color:#2c2c26;white-space:pre}
+  .tok.op-pipe{background:var(--navy-soft);border-color:#aebdca;color:var(--navy);font-weight:600}
+  .tok.op-redir{background:var(--wine-soft);border-color:#d9b9b9;color:var(--wine);font-weight:600}
+  .tok.op-amp{background:var(--amber-soft);border-color:#d6c89e;color:var(--amber);font-weight:600}
+  .tok.q{border-style:dashed}
+  .parseline{font:13px/1.6 Consolas,"Cascadia Mono",monospace;background:var(--code);padding:10px 14px;margin:12px 0 0;border:1px solid #dcd7c9;overflow-x:auto;white-space:nowrap;color:#26261f}
+  .pipeview{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:14px 0 0}
+  .pcmd{border:1px solid #c3bdaf;background:#fff;padding:9px 12px;flex:1 1 150px;min-width:150px}
+  .pcmd .ph{font:10px Georgia,serif;letter-spacing:.1em;color:var(--wine);margin-bottom:4px}
+  .pcmd .argv{font:12.5px/1.75 Consolas,"Cascadia Mono",monospace;color:#26261f;word-break:break-word}
+  .pcmd .argv b{color:var(--navy);font-weight:600;margin-right:7px}
+  .pcmd .argv .arg{display:inline-block;margin-right:7px}
+  .pcmd .rd{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .pchip{font:11px/1.4 Consolas,"Cascadia Mono",monospace;padding:1px 6px;border-radius:2px;background:var(--wine-soft);color:var(--wine);border:1px solid #dfc5c5;white-space:nowrap}
+  .pchip.in{background:var(--navy-soft);color:var(--navy);border-color:#becbd5}
+  .parrow{display:flex;align-items:center;color:#a9a396;font-size:15px}
+  .pflag{display:inline-flex;align-items:center;align-self:center;font:11.5px/1.4 Consolas,"Cascadia Mono",monospace;color:var(--amber);background:var(--amber-soft);border:1px solid #d6c89e;padding:2px 7px;margin-right:6px}
+  .fdtable td .fd{display:inline-block;font:11.5px/1.5 Consolas,"Cascadia Mono",monospace;border:1px solid transparent;padding:0 5px;border-radius:2px;white-space:nowrap}
+  .fd-term{background:#f1eee5;color:#4a4a43;border-color:#e0dacb}
+  .fd-file{background:var(--wine-soft);color:var(--wine);border-color:#e0c6c6}
+  .fd-pipe{background:var(--navy-soft);color:var(--navy);border-color:#bcccd8}
+  .fd-same{outline:1px dashed var(--wine);outline-offset:1px}
+  .fddemo{overflow-x:auto}
+  .fdtable td:first-child{white-space:nowrap}
+  .testbox{border:1px solid var(--rule);background:var(--white);margin:18px 0 6px}
+  .testbox summary{cursor:pointer;padding:11px 16px;font-size:13.5px;color:var(--navy);font-weight:600;letter-spacing:.02em;list-style-position:inside;outline:none}
+  .testbox summary:hover{background:#fbfaf6}
+  .testbox summary span{float:right;font-family:Georgia,serif;font-weight:400;color:var(--wine);font-size:12px}
+  .testgroups{padding:2px 16px 14px;border-top:1px solid #eceae3}
+  .tgroup{margin-top:12px}
+  .tgroup h4{margin:0 0 5px;font-size:11.5px;letter-spacing:.09em;color:var(--navy);font-weight:600}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:0 16px}
+  .titem{display:flex;gap:8px;align-items:baseline;font-size:12.3px;line-height:1.6;padding:4px 0;border-bottom:1px solid #eceae3;color:#3a3a34;min-width:0}
+  .titem .n{font:10px Georgia,serif;color:var(--wine);flex:0 0 18px}
+  .titem .nm{overflow-wrap:anywhere}
+  @media (max-width:700px){
+    .parrow{display:none}
+    .pcmd{min-width:0;flex-basis:100%}
+  }
+
 </style>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
+<a class="skip" href="#main">跳到正文</a>
 <div class="shell">
 
 <aside>
   <p class="aside-title">OS-mini-shell</p>
   <div class="aside-sub">Implementation Report</div>
-  <ol>
+  <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="true" aria-controls="tocList">收起目录 ▴</button>
+  <ol id="tocList" class="open">
     <li><a href="#s1">设计目标与工程约束</a></li>
     <li><a href="#s2">总体架构</a></li>
     <li><a href="#s3">数据结构</a></li>
@@ -141,7 +258,7 @@
   <p class="foot">操作系统课程设计<br>POSIX / C11<br>2026</p>
 </aside>
 
-<main>
+<main id="main">
 
 <header>
   <div class="eyebrow">Operating Systems · Course Project</div>
@@ -248,7 +365,7 @@ typedef struct {
 <p>主循环保持极薄：回收子进程、读一行、解析、执行。所有阻塞点都集中在“读一行”，因此信号与作业回收只需在循环顶部处理一次。</p>
 
 <div class="code">
-  <div class="cap"><span>src/main.c · REPL 主循环</span><span class="path">main.c:89</span></div>
+  <div class="cap"><span>src/main.c · REPL 主循环</span><span class="path">main.c:94–110（节选）</span></div>
 <pre><span class="k">for</span> (;;) {
     pipeline_t pl;  <span class="k">char</span> err[256];  <span class="k">char</span> *line;
 
@@ -283,6 +400,18 @@ typedef struct {
 <h3>4.2　解析：先词法，再语法</h3>
 <p>词法阶段把 <span class="mono">cat a.txt|grep x&gt;o&amp;</span> 切成 token 序列，同时完成三件事：识别单引号（完全字面）、双引号（允许 <span class="mono">$</span> 展开与 <span class="mono">\" \\ \$</span> 转义）、展开 <span class="mono">$VAR</span>、<span class="mono">${VAR}</span>、<span class="mono">$?</span>、<span class="mono">$$</span>，未定义变量展开为空串。语法阶段再把 token 装进 <span class="mono">pipeline_t</span>：遇到 <span class="mono">|</span> 就 <span class="mono">ncmds++</span>，遇到重定向就写入当前 <span class="mono">command_t</span> 的对应字段，遇到行尾 <span class="mono">&amp;</span> 就置 <span class="mono">background</span>。</p>
 <p>把两件事分开的好处是：引号与变量的规则只在词法层出现一次，语法层看到的已经是干净的 token，不必再关心转义。</p>
+
+<div class="lab" id="parse-lab">
+  <div class="lab-head">
+    <div><div class="lab-title">交互实验 · 命令解剖台</div><div class="lab-sub">点选一条命令行：词法层先切 token，语法层再把它装进 <span class="mono">pipeline_t</span>。</div></div>
+    <div class="controls" id="parsePresets" role="group" aria-label="选择示例命令"></div>
+  </div>
+  <div class="parseline" id="parseSource" aria-label="当前命令行"></div>
+  <div class="tokenlane" id="parseTokens" aria-label="词法 token 序列"></div>
+  <div class="pipeview" id="parseView" aria-label="解析得到的 pipeline_t 结构"></div>
+  <div class="stat-row" id="parseStats"></div>
+  <p class="hint">演示按 <span class="mono">parser.c</span> 的规则简化实现：引号内的空格保留在同一个 token 里；<span class="mono">|</span> 切分管道段；重定向运算符与其后的文件名写入对应字段，不进入 argv。仅覆盖上面四个示例，完整行为以源码为准。</p>
+</div>
 
 <h3>4.3　执行：pipe → fork → dup2 → execvp</h3>
 <p>执行器为管道中的每一段建一个进程，相邻两段共享一个 <span class="mono">pipe()</span> 产生的 fd 对。下面只保留最关键的十行。</p>
@@ -328,16 +457,15 @@ in_fd = pipefd[0];</pre>
 <h3>5.1　管道：一次 fork 一层，fd 逐层传递</h3>
 <p>执行 <span class="mono">ls -l | grep msh &gt; out.txt 2&gt;&amp;1</span> 后，各进程看到的 fd 如下。这张表比任何描述都更直接地说明了“重定向就是改 fd 表”：</p>
 
-<figure>
-  <table class="fdtable">
-    <thead><tr><th style="width:26%">进程</th><th>fd 0（标准输入）</th><th>fd 1（标准输出）</th><th>fd 2（标准错误）</th></tr></thead>
-    <tbody>
-      <tr><td>msh（父）</td><td>终端</td><td>终端</td><td>终端</td></tr>
-      <tr><td>ls -l（子 1）</td><td>终端</td><td><span class="mono">pipe[1]</span> 写端</td><td>终端</td></tr>
-      <tr><td>grep msh（子 2）</td><td><span class="mono">pipe[0]</span> 读端</td><td><span class="mono">out.txt</span>（截断）</td><td><span class="mono">out.txt</span>（由 2&gt;&amp;1 复制）</td></tr>
-    </tbody>
-  </table>
-  <figcaption><b>图 2　重定向后的 fd 视图。</b>父进程只保留“下一段的读端”，并在下一轮 fork 后关闭；子 2 的 fd 2 通过 <span class="mono">dup2(1, 2)</span> 与 fd 1 指向同一打开文件表项，因此 stderr 也写入 out.txt。</figcaption>
+<figure class="lab" id="fd-lab">
+  <div class="lab-head">
+    <div><div class="lab-title">交互实验 · 重定向就是改 fd 表</div><div class="lab-sub">切换命令行，查看 fork 并完成 dup2 之后，每个进程的 fd 0 / 1 / 2 指向哪里。</div></div>
+    <div class="controls" id="fdPresets" role="group" aria-label="选择命令行"></div>
+  </div>
+  <div class="parseline" id="fdSource" style="margin-top:0"></div>
+  <div class="fddemo" id="fdTableWrap"></div>
+  <p class="hint" id="fdHint"></p>
+  <figcaption><b>图 2　重定向后的 fd 视图。</b>重定向不改变命令本身，只改变进程 fd 表里的指向；<span class="mono">2&gt;&amp;1</span> 通过 <span class="mono">dup2(1, 2)</span> 让 stderr 复用 stdout 的打开文件表项。</figcaption>
 </figure>
 
 <h3>5.2　内建命令不能 fork</h3>
@@ -386,7 +514,7 @@ sa.sa_flags   = SA_RESTART | SA_NOCLDSTOP;  <span class="c">/* 只关心退出�
 <p>终端默认处于规范模式，输入要等回车才交给程序，方向键会被内核行规程吞掉。要实现行编辑，必须关闭 <span class="mono">ICANON / ECHO / ISIG</span>，改为按字节交付，并自行解析 <span class="mono">ESC [ A/B/C/D</span> 等转义序列。</p>
 
 <div class="code">
-  <div class="cap"><span>src/lineedit.c · 进入原始模式</span><span class="path">lineedit.c:47</span></div>
+  <div class="cap"><span>src/lineedit.c · 进入原始模式</span><span class="path">lineedit.c:52–59</span></div>
 <pre><span class="n">tcgetattr</span>(STDIN_FILENO, &amp;g_saved);      <span class="c">/* 保存原属性，退出时恢复 */</span>
 t = g_saved;
 t.c_lflag &amp;= ~(ECHO | ICANON | IEXTEN | ISIG);
@@ -429,14 +557,19 @@ t.c_cc[VMIN] = 1;  t.c_cc[VTIME] = 0;    <span class="c">/* 至少 1 字节才�
 <table class="t">
   <thead><tr><th style="width:26%">维度</th><th>覆盖内容</th></tr></thead>
   <tbody>
-    <tr><td>词法与引用</td><td>单/双引号、反斜杠转义、<span class="mono">$VAR</span> / <span class="mono">$?</span> / <span class="mono">$$</span> 展开</td></tr>
+    <tr><td>词法与引用</td><td>单/双引号、反斜杠转义、未定义 <span class="mono">$VAR</span> 展开为空、<span class="mono">$?</span> 取上一条退出码</td></tr>
     <tr><td>管道</td><td>两级与多级管道、管道与重定向混合</td></tr>
     <tr><td>重定向</td><td><span class="mono">&gt;</span>、<span class="mono">&gt;&gt;</span>、<span class="mono">&lt;</span>、<span class="mono">2&gt;</span>、<span class="mono">2&gt;&amp;1</span></td></tr>
-    <tr><td>内建命令</td><td>cd / pwd / echo / export / unset / env / history</td></tr>
-    <tr><td>后台作业</td><td>行尾 &amp;、jobs 输出、作业号复用</td></tr>
-    <tr><td>错误处理</td><td>命令不存在（127）、语法错误（2）、空行</td></tr>
+    <tr><td>内建命令</td><td>cd / pwd / echo / help / history，以及 exit N 的退出码传递</td></tr>
+    <tr><td>后台作业</td><td>行尾 &amp; 启动后台作业，jobs 输出中包含 Running</td></tr>
+    <tr><td>错误处理</td><td>命令不存在（127）、三类语法错误（报错后 shell 继续运行）、exit N 退出码</td></tr>
   </tbody>
 </table>
+
+<details class="testbox">
+  <summary>展开 24 项验收用例清单 <span id="testCount">共 24 项</span></summary>
+  <div class="testgroups" id="testGroups"></div>
+</details>
 
 <h3>8.2　必须手工验证的交互行为</h3>
 <ul>
@@ -500,11 +633,445 @@ make clean                <span class="c"># 清理</span></pre>
 
 <footer>
   <span>OS-mini-shell · 系统实现可视化报告</span>
-  <span>源码路径：C:\Users\31367\Desktop\OS-mini-shell</span>
+  <span>源码路径：C:\Users\31367\Desktop\项目组\OS-mini-shell</span>
 </footer>
 </section>
 
 </main>
 </div>
+
+<div class="actions" aria-label="页面快捷操作">
+  <button type="button" id="printBtn" title="打印 / 另存为 PDF" aria-label="打印或另存为 PDF">PDF</button>
+  <button type="button" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<script>
+/* ===== 所有可视化报告共用的阅读增强 ===== */
+(function () {
+  'use strict';
+  var doc = document;
+
+  /* 阅读进度条 */
+  var bar = doc.getElementById('progress');
+  function updateProgress() {
+    if (!bar) return;
+    var h = doc.documentElement;
+    var max = h.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    bar.style.width = (p * 100).toFixed(2) + '%';
+  }
+
+  /* 目录高亮 */
+  var links = Array.prototype.slice.call(doc.querySelectorAll('aside a[href^="#"]'));
+  var sections = [];
+  links.forEach(function (a) {
+    var el = doc.getElementById(a.getAttribute('href').slice(1));
+    if (el) sections.push({ el: el, link: a });
+  });
+  function updateActive() {
+    if (!sections.length) return;
+    var mark = window.scrollY + window.innerHeight * 0.28;
+    var current = sections[0];
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].el.getBoundingClientRect().top + window.scrollY <= mark) current = sections[i];
+    }
+    links.forEach(function (a) { a.classList.remove('active'); });
+    current.link.classList.add('active');
+    current.link.setAttribute('aria-current', 'location');
+    sections.forEach(function (s) { if (s.link !== current.link) s.link.removeAttribute('aria-current'); });
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      ticking = false;
+      updateProgress();
+      updateActive();
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  updateProgress();
+  updateActive();
+
+  /* 打印按钮 */
+  var printBtn = doc.getElementById('printBtn');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  /* 回到顶部 */
+  var topBtn = doc.getElementById('toTop');
+  if (topBtn) topBtn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 小屏目录折叠 */
+  var tocToggle = doc.getElementById('tocToggle');
+  var tocList = doc.getElementById('tocList');
+  if (tocToggle && tocList) {
+    tocToggle.addEventListener('click', function () {
+      var open = tocList.classList.toggle('open');
+      tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tocToggle.textContent = open ? '收起目录 ▴' : '展开目录 ▾';
+    });
+    var mobileToc = window.matchMedia ? window.matchMedia('(max-width: 980px)') : null;
+    var syncTocForWidth = function () {
+      var small = !!(mobileToc && mobileToc.matches);
+      tocList.classList.toggle('open', !small);
+      tocToggle.setAttribute('aria-expanded', small ? 'false' : 'true');
+      tocToggle.textContent = small ? '展开目录 ▾' : '收起目录 ▴';
+    };
+    syncTocForWidth();
+    if (mobileToc) {
+      if (mobileToc.addEventListener) mobileToc.addEventListener('change', syncTocForWidth);
+      else if (mobileToc.addListener) mobileToc.addListener(syncTocForWidth);
+    }
+  }
+
+  /* 代码块复制按钮 */
+  Array.prototype.forEach.call(doc.querySelectorAll('.code'), function (box) {
+    var pre = box.querySelector('pre');
+    var cap = box.querySelector('.cap');
+    if (!pre || !cap) return;
+    var btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copybtn';
+    btn.textContent = '复制';
+    btn.setAttribute('aria-label', '复制这段代码');
+    btn.addEventListener('click', function () {
+      var text = pre.innerText || pre.textContent || '';
+      function legacy() {
+        try {
+          var ta = doc.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          doc.body.appendChild(ta);
+          ta.select();
+          var ok = doc.execCommand('copy');
+          doc.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+      function done(ok) {
+        btn.textContent = ok ? '已复制 ✓' : '请手动复制';
+        if (ok) btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done'); }, 1600);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacy()); });
+      } else {
+        done(legacy());
+      }
+    });
+    cap.appendChild(btn);
+  });
+
+  /* 数字格式小工具，供页面脚本复用 */
+  window.ReportUI = {
+    fmt: function (v, d) {
+      if (!isFinite(v)) return '—';
+      return Number(v).toFixed(d == null ? 2 : d);
+    }
+  };
+})();
+
+/* ===== OS-mini-shell · 页面交互 ===== */
+(function () {
+  'use strict';
+  var doc = document;
+
+  function mk(tag, cls, text) {
+    var e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  /* ---------------------------------------------------------------------
+     1) 命令解剖台：浏览器端按 parser.c 的规则做一份简化词法 + 语法演示
+     --------------------------------------------------------------------- */
+  var examples = [
+    { label: '管道 + 2>&1', src: 'ls -l | grep msh > out.txt 2>&1' },
+    { label: '引号 · 追加 · 后台', src: 'echo "hello world" | tr a-z A-Z >> log.txt &' },
+    { label: '输入重定向', src: 'cat < in.txt | wc -l' },
+    { label: '单条内建重定向', src: 'echo hi > out.txt' }
+  ];
+
+  function tokenize(line) {
+    var out = [], i = 0, n = line.length, c, val, raw, start, op;
+    while (i < n) {
+      c = line.charAt(i);
+      if (c === ' ' || c === '\t') { i++; continue; }
+      if (line.substr(i, 4) === '2>&1') { out.push({ kind: 'redir', v: '2>&1', raw: '2>&1' }); i += 4; continue; }
+      if (line.substr(i, 2) === '2>') { out.push({ kind: 'redir', v: '2>', raw: '2>' }); i += 2; continue; }
+      if (c === '|') { out.push({ kind: 'pipe', v: '|', raw: '|' }); i++; continue; }
+      if (c === '&') { out.push({ kind: 'amp', v: '&', raw: '&' }); i++; continue; }
+      if (c === '>' || c === '<') {
+        op = c;
+        if (c === '>' && line.charAt(i + 1) === '>') op = '>>';
+        out.push({ kind: 'redir', v: op, raw: op });
+        i += op.length;
+        continue;
+      }
+      val = ''; raw = ''; start = i;
+      while (i < n) {
+        c = line.charAt(i);
+        if (c === ' ' || c === '\t' || c === '|' || c === '&' || c === '<' || c === '>') break;
+        if (val === '' && raw === '' && (line.substr(i, 4) === '2>&1' || line.substr(i, 2) === '2>')) break;
+        if (c === "'") {
+          raw += c; i++;
+          while (i < n && line.charAt(i) !== "'") { val += line.charAt(i); raw += line.charAt(i); i++; }
+          if (i < n) { raw += "'"; i++; }
+          continue;
+        }
+        if (c === '"') {
+          raw += c; i++;
+          while (i < n && line.charAt(i) !== '"') {
+            if (line.charAt(i) === '\\' && i + 1 < n && '"\\$'.indexOf(line.charAt(i + 1)) >= 0) {
+              val += line.charAt(i + 1); raw += line.charAt(i) + line.charAt(i + 1); i += 2;
+            } else {
+              val += line.charAt(i); raw += line.charAt(i); i++;
+            }
+          }
+          if (i < n) { raw += '"'; i++; }
+          continue;
+        }
+        if (c === '\\' && i + 1 < n) { val += line.charAt(i + 1); raw += line.charAt(i) + line.charAt(i + 1); i += 2; continue; }
+        val += c; raw += c; i++;
+      }
+      if (i === start) { i++; continue; } /* 防御：避免任何意外情况下的死循环 */
+      out.push({ kind: 'word', v: val, raw: raw, quoted: raw.indexOf("'") >= 0 || raw.indexOf('"') >= 0 });
+    }
+    return out;
+  }
+
+  function parseDemo(src) {
+    var toks = tokenize(src), cmds = [], cur = { argv: [], redirs: [] }, background = false, i, t, nx;
+    for (i = 0; i < toks.length; i++) {
+      t = toks[i];
+      if (t.kind === 'pipe') { cmds.push(cur); cur = { argv: [], redirs: [] }; }
+      else if (t.kind === 'amp') { background = true; }
+      else if (t.kind === 'redir') {
+        if (t.v === '2>&1') cur.redirs.push({ op: '2>&1', target: '', isIn: false });
+        else { nx = toks[++i]; cur.redirs.push({ op: t.v, target: nx ? nx.v : '?', isIn: t.v === '<' }); }
+      } else cur.argv.push(t.v);
+    }
+    cmds.push(cur);
+    return { src: src, tokens: toks, cmds: cmds, background: background };
+  }
+
+  var parsePresets = doc.getElementById('parsePresets');
+  var parseSource = doc.getElementById('parseSource');
+  var parseTokens = doc.getElementById('parseTokens');
+  var parseView = doc.getElementById('parseView');
+  var parseStats = doc.getElementById('parseStats');
+
+  function renderParse(idx) {
+    if (!parsePresets || !parseSource) return;
+    var ex = examples[idx], p = parseDemo(ex.src), totalArgv = 0, totalRedir = 0;
+    Array.prototype.forEach.call(parsePresets.children, function (b) {
+      var on = Number(b.getAttribute('data-idx')) === idx;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    parseSource.textContent = 'msh$ ' + ex.src;
+    parseTokens.innerHTML = '';
+    p.tokens.forEach(function (t) {
+      var cls = 'tok';
+      if (t.kind === 'pipe') cls += ' op-pipe';
+      else if (t.kind === 'redir') cls += ' op-redir';
+      else if (t.kind === 'amp') cls += ' op-amp';
+      else if (t.quoted) cls += ' q';
+      var s = mk('span', cls, t.raw);
+      if (t.kind === 'word' && t.quoted) s.title = '引号内是一个 token，词法值是：' + t.v;
+      else if (t.kind === 'word') s.title = 'WORD';
+      parseTokens.appendChild(s);
+    });
+
+    parseView.innerHTML = '';
+    p.cmds.forEach(function (c, ci) {
+      totalArgv += c.argv.length;
+      totalRedir += c.redirs.length;
+      if (ci > 0) parseView.appendChild(mk('div', 'parrow', '→'));
+      var card = mk('div', 'pcmd');
+      card.appendChild(mk('div', 'ph', 'COMMAND #' + ci));
+      var av = mk('div', 'argv');
+      c.argv.forEach(function (arg, ai) {
+        var el = ai === 0 ? mk('b', '', arg) : mk('span', 'arg', arg);
+        if (ai > 0) el.className = 'arg';
+        av.appendChild(el);
+      });
+      if (!c.argv.length) av.textContent = '(空)';
+      card.appendChild(av);
+      if (c.redirs.length) {
+        var rd = mk('div', 'rd');
+        c.redirs.forEach(function (r) {
+          rd.appendChild(mk('span', 'pchip' + (r.isIn ? ' in' : ''), r.op + (r.target ? ' ' + r.target : '')));
+        });
+        card.appendChild(rd);
+      }
+      parseView.appendChild(card);
+    });
+    if (p.background) parseView.appendChild(mk('span', 'pflag', 'background = 1'));
+
+    parseStats.innerHTML = '';
+    function stat(k, v, unit) {
+      var d = mk('div', 'stat'), kk = mk('span', 'k', k), vv = mk('span', 'v');
+      vv.textContent = v;
+      if (unit) { var sm = mk('small', '', ' ' + unit); vv.appendChild(sm); }
+      d.appendChild(kk); d.appendChild(vv); parseStats.appendChild(d);
+    }
+    stat('ncmds · 管道段数', String(p.cmds.length), p.cmds.length > 1 ? '段' : '单条');
+    stat('background · 后台标记', p.background ? '1' : '0', p.background ? '后台' : '前台');
+    stat('argv 词数', String(totalArgv), '含第 0 个命令名');
+    stat('重定向数', String(totalRedir), '个');
+  }
+
+  if (parsePresets && parseSource) {
+    examples.forEach(function (ex, i) {
+      var b = mk('button', 'btn', ex.label);
+      b.type = 'button'; b.setAttribute('data-idx', String(i));
+      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      if (i === 0) b.classList.add('on');
+      b.addEventListener('click', function () { renderParse(i); });
+      parsePresets.appendChild(b);
+    });
+    renderParse(0);
+  }
+
+  /* ---------------------------------------------------------------------
+     2) fd 表：切换命令行，看 fork + dup2 之后的 fd 指向
+     --------------------------------------------------------------------- */
+  var fdPresets = doc.getElementById('fdPresets');
+  var fdTableWrap = doc.getElementById('fdTableWrap');
+  var fdSource = doc.getElementById('fdSource');
+  var fdHint = doc.getElementById('fdHint');
+
+  var T = function (t) { return { t: t, c: 'term' }; };
+  var fdScenarios = [
+    {
+      label: 'ls | grep > out 2>&1',
+      src: 'ls -l | grep msh > out.txt 2>&1',
+      hint: 'grep 的 fd 1 先被 dup2 到 out.txt；2>&1 又把 fd 2 复制成 fd 1 的同一打开文件表项，所以 stderr 也写进 out.txt。ls 的 stdout 则是管道写端。',
+      rows: [
+        { proc: 'msh（父）', fds: [T('终端'), T('终端'), T('终端')] },
+        { proc: 'ls -l（子 1）', fds: [T('终端'), { t: '管道① 写端', c: 'pipe' }, T('终端')] },
+        { proc: 'grep msh（子 2）', fds: [{ t: '管道① 读端', c: 'pipe' }, { t: 'out.txt（截断）', c: 'file' }, { t: 'out.txt（2>&1 复制）', c: 'file', same: true }] }
+      ]
+    },
+    {
+      label: '三段管道 cat | sort | head',
+      src: 'cat < in.txt | sort | head -1',
+      hint: '三段管道有两根 pipe：sort 同时拿着管道①的读端与管道②的写端。cat 的 fd 0 被 < in.txt 替换，head 的 fd 0 来自管道②。',
+      rows: [
+        { proc: 'msh（父）', fds: [T('终端'), T('终端'), T('终端')] },
+        { proc: 'cat（子 1）', fds: [{ t: 'in.txt', c: 'file' }, { t: '管道① 写端', c: 'pipe' }, T('终端')] },
+        { proc: 'sort（子 2）', fds: [{ t: '管道① 读端', c: 'pipe' }, { t: '管道② 写端', c: 'pipe' }, T('终端')] },
+        { proc: 'head -1（子 3）', fds: [{ t: '管道② 读端', c: 'pipe' }, T('终端'), T('终端')] }
+      ]
+    },
+    {
+      label: 'stderr 单独重定向',
+      src: 'echo msg 2> err.txt | wc -c',
+      hint: 'echo 位于管道中，所以照常 fork；它的 fd 1 是管道①写端，而 fd 2 被单独 dup2 到 err.txt，不影响 stdout 流向 wc。',
+      rows: [
+        { proc: 'msh（父）', fds: [T('终端'), T('终端'), T('终端')] },
+        { proc: 'echo msg（子 1）', fds: [T('终端'), { t: '管道① 写端', c: 'pipe' }, { t: 'err.txt（截断）', c: 'file' }] },
+        { proc: 'wc -c（子 2）', fds: [{ t: '管道① 读端', c: 'pipe' }, T('终端'), T('终端')] }
+      ]
+    },
+    {
+      label: '内建 echo 的临时重定向',
+      src: 'echo hi > out.txt',
+      hint: '单条内建命令不 fork：shell 用 dup 备份 stdout → dup2 把 out.txt 顶到 fd 1 → 执行 echo → 恢复备份。执行期间只有 shell 自己的 fd 表被临时改动。',
+      rows: [
+        { proc: 'msh（执行 echo 期间）', fds: [T('终端'), { t: 'out.txt（截断）', c: 'file' }, T('终端')] },
+        { proc: 'msh（恢复之后）', fds: [T('终端'), T('终端'), T('终端')] }
+      ]
+    }
+  ];
+
+  function renderFd(idx) {
+    if (!fdPresets || !fdTableWrap) return;
+    var sc = fdScenarios[idx], i, j;
+    Array.prototype.forEach.call(fdPresets.children, function (b) {
+      var on = Number(b.getAttribute('data-idx')) === idx;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (fdSource) fdSource.textContent = 'msh$ ' + sc.src;
+    if (fdHint) fdHint.textContent = sc.hint;
+
+    var tbl = mk('table', 'fdtable');
+    var thead = mk('thead'), htr = mk('tr');
+    ['进程', 'fd 0（标准输入）', 'fd 1（标准输出）', 'fd 2（标准错误）'].forEach(function (h, k) {
+      var th = mk('th', '', h); if (k === 0) th.style.width = '27%'; htr.appendChild(th);
+    });
+    thead.appendChild(htr); tbl.appendChild(thead);
+    var tb = mk('tbody');
+    sc.rows.forEach(function (r) {
+      var tr = mk('tr'); tr.appendChild(mk('td', '', r.proc));
+      for (j = 0; j < 3; j++) {
+        var td = mk('td'), cell = r.fds[j];
+        var span = mk('span', 'fd fd-' + cell.c + (cell.same ? ' fd-same' : ''), cell.t);
+        if (cell.same) span.title = '与 fd 1 指向同一打开文件表项';
+        td.appendChild(span); tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    });
+    tbl.appendChild(tb);
+    fdTableWrap.innerHTML = '';
+    fdTableWrap.appendChild(tbl);
+  }
+
+  if (fdPresets && fdTableWrap) {
+    fdScenarios.forEach(function (sc, i) {
+      var b = mk('button', 'btn', sc.label);
+      b.type = 'button'; b.setAttribute('data-idx', String(i));
+      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      if (i === 0) b.classList.add('on');
+      b.addEventListener('click', function () { renderFd(i); });
+      fdPresets.appendChild(b);
+    });
+    renderFd(0);
+  }
+
+  /* ---------------------------------------------------------------------
+     3) 24 项验收用例清单（名称逐项对照 tests/run_tests.sh）
+     --------------------------------------------------------------------- */
+  var testGroups = [
+    { name: '词法与变量展开', items: ['echo 基本输出', 'echo 多参数', '双引号保留连续空格', '单引号内不展开变量', '反斜杠转义空格', '未定义变量展开为空', '$? 返回上一条命令的退出码', '未知命令退出码为 127'] },
+    { name: '管道', items: ['单级管道', '三级管道 + EOF 正确传播', '管道 + 重定向组合'] },
+    { name: '重定向', items: ['输出重定向 >', '追加重定向 >>', '错误重定向 2> 静默', '2>&1 合并后进管道'] },
+    { name: '内建命令', items: ['cd 改变当前目录且 pwd 生效', 'cd 失败保留原目录', 'help 输出功能列表', 'history 记录历史命令'] },
+    { name: '错误处理', items: ['管道缺右命令报错且不崩溃', '引号未闭合报错且不崩溃', '重定向缺文件名报错'] },
+    { name: '后台作业与退出码', items: ['& 启动后台作业并显示 Running', 'exit N 传递退出码'] }
+  ];
+  var testGroupsEl = doc.getElementById('testGroups');
+  if (testGroupsEl) {
+    var count = 0;
+    testGroups.forEach(function (g) {
+      var wrap = mk('div', 'tgroup');
+      wrap.appendChild(mk('h4', '', g.name + ' · ' + g.items.length + ' 项'));
+      var grid = mk('div', 'tgrid');
+      g.items.forEach(function (name) {
+        count++;
+        var item = mk('div', 'titem');
+        item.appendChild(mk('span', 'n', (count < 10 ? '0' : '') + count));
+        item.appendChild(mk('span', 'nm', name));
+        grid.appendChild(item);
+      });
+      wrap.appendChild(grid);
+      testGroupsEl.appendChild(wrap);
+    });
+    var cnt = doc.getElementById('testCount');
+    if (cnt) cnt.textContent = '共 ' + count + ' 项';
+  }
+})();
+
+</script>
 </body>
 </html>
